@@ -258,7 +258,7 @@ export const computeds = () => {
   })
 
   const holiday_session_storage = 'holiday'
-  const getHoliday = () => {
+  const getHoliday = (): { [key: string]: string } | null => {
     const holiday = sessionStorage.getItem(holiday_session_storage)
     if (holiday) {
       return JSON.parse(holiday)

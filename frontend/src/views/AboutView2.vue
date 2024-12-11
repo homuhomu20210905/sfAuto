@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import Flex from '../components/Design/Flex.vue'
 
-import { ref, computed, readonly, watch, reactive } from 'vue'
+import { watch } from 'vue'
 import dayjs from 'dayjs'
 import { calc, computeds } from '../service/userAbout'
-import axios from 'axios'
 
 import TimeWorkList from '@/components/TimeWorkList.vue'
 import CopyButtons from '../components/CopyButtons.vue'
@@ -29,22 +28,18 @@ const { datePick,
 
 // originalDaysListが変更になった場合、updateDaysListを洗替を行う
 watch(originalDaysList, () => {
-  const list = [...updateDaysList];
   updateDaysList.length = 0
   const holiday = getHoliday();
   originalDaysList.value.forEach((item, index) => {
     const date = dayjs(item.date);
     const day = date.day()
-    const description = holiday[date.format('YYYY-MM-DD')] || '';
+    const description = holiday && holiday[date.format('YYYY-MM-DD')] || '';
     const isHoliday = day === 0 || day === 6 || description;
     updateDaysList.push({
       date: item.date,
       start: item.start,
       end: item.end,
-      sleep: list[index]?.sleep || item.sleep,
-      // start: item.start,
-      // end: item.end,
-      // sleep: item.sleep,
+      sleep: item.sleep,
       description: item.description + description,
       size: item.size,
       inputFlg: item.inputFlg,
