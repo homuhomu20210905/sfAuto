@@ -52,15 +52,24 @@ export function calc() {
    * @param yyyymmdd
    * @param startTime
    * @param endTime
+   * @param breakStart
+   * @param breakEnd
    */
-  function createTimeInputCommand(yyyymmdd: string, startTime: string, endTime: string) {
-    const list = []
-    list.push(`$("#ttvTimeSt${yyyymmdd}").click();`)
-    list.push(`$("#startTime").value = "${startTime}";`)
-    list.push(`$("#endTime").value = "${endTime}";`)
-    list.push(`$("#dlgInpTimeOk").click();`)
-    list.push(`await Sleep();`)
-    return list.join('\n')
+  function createTimeInputCommand(
+    yyyymmdd: string,
+    startTime: string,
+    endTime: string,
+    breakStart: string = '12:00',
+    breakEnd: string = '13:00'
+  ) {
+    const code = `$("#ttvTimeSt${yyyymmdd}").click();
+                $("#startTime").value = "${startTime}";
+                $("#endTime").value = "${endTime}";
+                $("#startRest1").value = "${breakStart}";
+                $("#endRest1").value = "${breakEnd}";
+                $("#dlgInpTimeOk").click();
+                await Sleep();`
+    return code
   }
 
   return {
@@ -213,11 +222,23 @@ export const computeds = () => {
     })
   })
 
+  // 休憩時間計算処理
+  const makeBreakTime = (item: OutputData) => {
+    const [breakHours, breakMinutes] = item.sleep.split(':').map(Number) // 休憩時間を分解
+    const breakStart = createDayjs(item.date, '12:00') // 休憩開始時間を固定（例: 12:00）
+    const breakEnd = breakStart.add(breakHours, 'hour').add(breakMinutes, 'minute').format('HH:mm')
+    const startTime = breakStart.format('HH:mm')
+    if (startTime == breakEnd) {
+      return { breakStart: '', breakEnd: '' }
+    }
+    return { breakStart: startTime, breakEnd }
+  }
   //1.時間入力
   const workInputList = computed(() => {
     return convertOutputList((item) => {
       const yyyymmdd = dayjs(item.date).format('YYYY-MM-DD')
-      const code = createTimeInputCommand(yyyymmdd, item.start, item.end)
+      const { breakStart, breakEnd } = makeBreakTime(item)
+      const code = createTimeInputCommand(yyyymmdd, item.start, item.end, breakStart, breakEnd)
       return code
     })
   })

@@ -86,7 +86,7 @@ const getColor = (date: dayjs.Dayjs) => {
     return 'red-lighten-4'
   }
   const holiday = getHoliday();
-  if (holiday[date.format('YYYY-MM-DD')]) {
+  if (holiday && holiday[date.format('YYYY-MM-DD')]) {
     return 'green-lighten-4'
   }
   return ''

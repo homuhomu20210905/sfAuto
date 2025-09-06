@@ -141,11 +141,26 @@ function createTimeRateCommand(yyyymmdd: string) {
  * @param yyyymmdd
  * @param startTime
  * @param endTime
+ * @param breakStart
+ * @param breakEnd
  */
-function createTimeInputCommand(yyyymmdd: string, startTime: string, endTime: string) {
-  const code = `$("#ttvTimeSt${yyyymmdd}").click();$("#startTime").value = "${startTime}";$("#endTime").value = "${endTime}";$("#dlgInpTimeOk").click();await Sleep();`
+function createTimeInputCommand(
+  yyyymmdd: string,
+  startTime: string,
+  endTime: string,
+  breakStart: string = '12:00',
+  breakEnd: string = '13:00'
+) {
+  const code = `$("#ttvTimeSt${yyyymmdd}").click();
+                $("#startTime").value = "${startTime}";
+                $("#endTime").value = "${endTime}";
+                $("#startRest1").value = "${breakStart}";
+                $("#endRest1").value = "${breakEnd}";
+                $("#dlgInpTimeOk").click();
+                await Sleep();`
   return code
 }
+
 
 // 3.ノート用
 const noteList = computed(() => {
@@ -175,6 +190,25 @@ const workList = computed(() => {
   return codeList
 })
 
+// 休憩時間計算処理
+const makeBreakTime = (item: {
+  date: string,
+  start: string,
+  end: string,
+  sleep: string,
+  description: string,
+  size: number,
+  inputFlg: boolean
+}) => {
+  const [breakHours, breakMinutes] = item.sleep.split(':').map(Number) // 休憩時間を分解
+  const breakStart = createDayjs(item.date, '12:00') // 休憩開始時間を固定（例: 12:00）
+  const breakEnd = breakStart.add(breakHours, 'hour').add(breakMinutes, 'minute').format('HH:mm')
+  const startTime = breakStart.format('HH:mm')
+  if (startTime == breakEnd) {
+    return { breakStart: '', breakEnd: '' }
+  }
+  return { breakStart: startTime, breakEnd }
+}
 //1.時間入力
 const workInputList = computed(() => {
   const list = days.value
@@ -183,7 +217,8 @@ const workInputList = computed(() => {
   }
   const codeList = list.map((item) => {
     const yyyymmdd = dayjs(item.date).format('YYYY-MM-DD')
-    const code = createTimeInputCommand(yyyymmdd, item.start, item.end)
+    const { breakStart, breakEnd } = makeBreakTime(item)
+    const code = createTimeInputCommand(yyyymmdd, item.start, item.end, breakStart, breakEnd)
     return code
   })
   return codeList
@@ -230,12 +265,8 @@ const allList = computed(() => {
       <v-row>
         <v-col>
           <template v-if="workInputList?.length">
-            <CopyToolTipButton
-              buttonName="１．時間入力をコピーする"
-              :list="workInputList"
-              prepend-icon="mdi-clock-time-nine-outline"
-              color="lime-lighten-4"
-            />
+            <CopyToolTipButton buttonName="１．時間入力をコピーする" :list="workInputList"
+              prepend-icon="mdi-clock-time-nine-outline" color="lime-lighten-4" />
           </template>
         </v-col>
       </v-row>
@@ -244,20 +275,11 @@ const allList = computed(() => {
           <Flex>
             <template v-if="workList?.length">
               <template v-if="sltWorkRate">
-                <CopyToolTipButton
-                  :buttonName="'２．' + sltWorkRate + 'でコピーする'"
-                  :list="workList"
-                  color="light-blue-lighten-4"
-                  prepend-icon="mdi-chart-pie"
-                />
+                <CopyToolTipButton :buttonName="'２．' + sltWorkRate + 'でコピーする'" :list="workList"
+                  color="light-blue-lighten-4" prepend-icon="mdi-chart-pie" />
               </template>
               <Flex>
-                <v-select
-                  label="時間割合"
-                  v-model="sltWorkRate"
-                  :items="workRateNameList"
-                  variant="outlined"
-                ></v-select>
+                <v-select label="時間割合" v-model="sltWorkRate" :items="workRateNameList" variant="outlined"></v-select>
               </Flex>
             </template>
           </Flex>
@@ -266,24 +288,16 @@ const allList = computed(() => {
       <v-row>
         <v-col cols="12">
           <template v-if="noteList?.length">
-            <CopyToolTipButton
-              buttonName="３．備考情報をコピーする"
-              :list="noteList"
-              color="cyan-lighten-4"
-              prepend-icon="mdi-note-text-outline"
-            />
+            <CopyToolTipButton buttonName="３．備考情報をコピーする" :list="noteList" color="cyan-lighten-4"
+              prepend-icon="mdi-note-text-outline" />
           </template>
         </v-col>
       </v-row>
       <v-row>
         <v-col cols="12">
           <template v-if="allList?.length && sltWorkRate">
-            <CopyToolTipButton
-              color="red-lighten-4"
-              prepend-icon="mdi-select-all"
-              buttonName="４．１ + ２ + ３をまとめた処理をコピー"
-              :list="allList"
-            />
+            <CopyToolTipButton color="red-lighten-4" prepend-icon="mdi-select-all" buttonName="４．１ + ２ + ３をまとめた処理をコピー"
+              :list="allList" />
           </template>
         </v-col>
       </v-row>
@@ -292,40 +306,21 @@ const allList = computed(() => {
           <v-card class="mx-auto" tile>
             <v-list dense subheader three-line class="overflow-y-auto" style="max-height: 800px">
               <v-subheader>テキストエリアから取得した勤務情報</v-subheader>
-              <v-list-item
-                v-for="(item, index) in viewTextList"
-                :key="item.date.format('YYYY-MM-DD') + index"
-              >
+              <v-list-item v-for="(item, index) in viewTextList" :key="item.date.format('YYYY-MM-DD') + index">
                 <v-list-item-content>
-                  <v-btn
-                    @click="textList[index].inputFlg = !textList[index].inputFlg"
-                    :color="textList[index].inputFlg ? 'success' : 'primary'"
-                  >
+                  <v-btn @click="textList[index].inputFlg = !textList[index].inputFlg"
+                    :color="textList[index].inputFlg ? 'success' : 'primary'">
                     {{ textList[index].inputFlg ? '編集解除' : '編集' }}
                   </v-btn>
                   <v-list-item-title>
                     {{ item.date.format('MM/DD(ddd)') }}
 
                     <template v-if="item.inputFlg">
-                      <input
-                        type="time"
-                        style="width: min-content"
-                        class="p-0 m-0"
-                        v-model="textList[index].start"
-                      />
+                      <input type="time" style="width: min-content" class="p-0 m-0" v-model="textList[index].start" />
                       -
-                      <input
-                        type="time"
-                        style="width: min-content"
-                        class="p-0 m-0"
-                        v-model="textList[index].end"
-                      />
+                      <input type="time" style="width: min-content" class="p-0 m-0" v-model="textList[index].end" />
 
-                      <input
-                        v-model="textList[index].description"
-                        type="text"
-                        style="width: auto; border: solid 1px"
-                      />
+                      <input v-model="textList[index].description" type="text" style="width: auto; border: solid 1px" />
                     </template>
                     <template v-else>
                       {{ item.start.format('HH:mm') }}
@@ -335,8 +330,7 @@ const allList = computed(() => {
                     </template>
                   </v-list-item-title>
                   <v-list-item-subtitle>勤務:{{ item.workTime() }}時間</v-list-item-subtitle>
-                  <v-list-item-subtitle
-                    >休憩:{{ item.sleepMinute() / 60 }}時間
+                  <v-list-item-subtitle>休憩:{{ item.sleepMinute() / 60 }}時間
                   </v-list-item-subtitle>
                   <v-divider></v-divider>
                 </v-list-item-content>
