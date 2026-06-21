@@ -1,5 +1,5 @@
 import dayjs from 'dayjs'
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import type { OutputData, ViewData } from '../types/userAboutType'
 import SessionKey from '../assets/Constants'
 const workRateNameList = [
@@ -25,7 +25,7 @@ export function calc() {
   function createDescCommand(yyyymmdd: string, description: string) {
     const list = []
     list.push(`$("#dailyNoteIcon${yyyymmdd}").click();`)
-    list.push(`$("#dialogNoteText2").value=$("#dialogNoteText2").value + "　${description}";`)
+    list.push(`$("#dialogNoteText2").value=$("#dialogNoteText2").value + "  ${description}";`)
     list.push(`$("#dialogNoteOk").click();`)
     list.push(`await Sleep();`)
     return list.join('\n')
@@ -83,7 +83,7 @@ export function calc() {
 
 export const computeds = () => {
   const { createDescCommand, createTimeInputCommand, createTimeRateCommand, createDayjs } = calc()
-  const start = dayjs().format('YYYY-MM-DD')
+  const start = dayjs().startOf('month').format('YYYY-MM-DD')
   const end = dayjs().endOf('month').format('YYYY-MM-DD')
   const datePick = ref([start, end])
   const descriptionText = ref('')
@@ -147,7 +147,7 @@ export const computeds = () => {
         sleep,
         description: descriptionText.value,
         size: 5,
-        inputFlg: false,
+        inputFlg: true,
         visible: !isHoliday
       }
       calcList.push(obj)
@@ -164,7 +164,7 @@ export const computeds = () => {
   })
 
   // 元情報から値を変更するためのリアクティブオブジェクト
-  const updateDaysList = reactive(originalDaysList.value)
+  const updateDaysList = reactive<OutputData[]>([])
 
   // 画面表示用のリスト
   const viewDaysList = computed(() => {
@@ -286,6 +286,31 @@ export const computeds = () => {
     }
     return null
   }
+
+  // originalDaysListが変更になった場合、updateDaysListを洗替を行う
+  const syncOriginalDaysToUpdate = () => {
+    updateDaysList.length = 0
+    const holiday = getHoliday()
+    originalDaysList.value.forEach((item) => {
+      const date = dayjs(item.date)
+      const day = date.day()
+      const description = (holiday && holiday[date.format('YYYY-MM-DD')]) || ''
+      const isHoliday = day === 0 || day === 6 || description
+      updateDaysList.push({
+        date: item.date,
+        start: item.start,
+        end: item.end,
+        sleep: item.sleep,
+        description: item.description + description,
+        size: item.size,
+        inputFlg: item.inputFlg,
+        visible: !isHoliday
+      })
+    })
+  }
+
+  syncOriginalDaysToUpdate()
+  watch(originalDaysList, syncOriginalDaysToUpdate)
 
   return {
     holiday_session_storage,
