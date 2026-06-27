@@ -4,7 +4,7 @@
   "packageManager": "npm@10",
   "private": true,
   "scripts": {
-    "build": "webpack"
+    "build": "npm exec webpack-cli --"
   },
   "keywords": [],
   "author": "",

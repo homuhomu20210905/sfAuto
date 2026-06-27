@@ -14,12 +14,15 @@
     "build:backend": "npm run build --w backend",
     "build:frontend": "npm run build --w frontend",
     "build": "npm run build --w frontend && npm run build --w backend",
+    "clasp:init": "node scripts/init-clasp.mjs",
     "push": "clasp push",
-    "open": "clasp open --webapp",
+    "open": "clasp open-script",
     "edit-clasp": "clasp open",
     "deploy": "clasp deploy",
     "all-cmd": "npm run build && npm run push && npm run deploy",
-    "deployments": "clasp deployments"
+    "deployments": "clasp deployments",
+    "login": "clasp login",
+    "clone": "clasp clone"
   },
   "keywords": [],
   "author": "",
