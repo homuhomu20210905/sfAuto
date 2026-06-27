@@ -69,6 +69,5 @@ async function clipboardRefCopy(list: String[]) {
 .copy-action-btn {
   justify-content: flex-start;
   min-height: 25px;
-  min-width: 350px !important;
 }
 </style>

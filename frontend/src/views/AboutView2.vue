@@ -54,97 +54,116 @@ const {
     <v-card class="summary-card" title="休憩時間" :text="totalTime.sleep + '時間'"> </v-card>
   </Flex>
   <div class="mt-4">
-    <v-card class="control-panel" rounded="lg" variant="flat" color="white">
-      <h2>期間入力</h2>
-      <v-row>
-        <v-col cols="12" md="6">
-          <v-text-field
-            v-model="datePick[0]"
-            type="date"
-            label="期間１"
-            variant="outlined"
-            density="compact"
-            hide-details
-          />
-        </v-col>
-        <v-col cols="12" md="6">
-          <v-text-field
-            v-model="datePick[1]"
-            type="date"
-            label="期間２"
-            variant="outlined"
-            density="compact"
-            hide-details
-          />
-        </v-col>
-      </v-row>
-      <h2>勤怠種別・共通項目入力</h2>
-      <v-row>
-        <v-col>
-          <v-dialog max-width="700">
-            <template v-slot:activator="{ props: activatorProps }">
-              <v-row class="align-end">
-                <v-col cols="12" md="4">
-                  <v-select
-                    label="時間割合"
-                    v-model="sltWorkRate"
-                    :items="workRateNameList"
-                    item-title="title"
-                    item-value="value"
+    <v-row>
+      <v-col cols="6">
+        <v-row>
+          <v-col cols="12">
+            <v-card class="control-panel" rounded="lg" variant="flat" color="white">
+              <h2>期間入力</h2>
+              <v-row>
+                <v-col cols="12" md="6">
+                  <v-text-field
+                    v-model="datePick[0]"
+                    type="date"
+                    label="期間１"
                     variant="outlined"
                     density="compact"
                     hide-details
-                  ></v-select>
+                  />
                 </v-col>
-                <v-col cols="12" md="3">
-                  <v-btn
-                    v-bind="activatorProps"
-                    color="teal-darken-1"
-                    text="一括設定を開く"
-                    variant="flat"
-                    block
-                  ></v-btn>
+                <v-col cols="12" md="6">
+                  <v-text-field
+                    v-model="datePick[1]"
+                    type="date"
+                    label="期間２"
+                    variant="outlined"
+                    density="compact"
+                    hide-details
+                  />
                 </v-col>
               </v-row>
-            </template>
+              <h2>勤怠種別・共通項目入力</h2>
+              <v-row>
+                <v-col>
+                  <v-dialog max-width="700">
+                    <template v-slot:activator="{ props: activatorProps }">
+                      <v-row class="align-end">
+                        <v-col cols="12" md="4">
+                          <v-select
+                            label="時間割合"
+                            v-model="sltWorkRate"
+                            :items="workRateNameList"
+                            item-title="title"
+                            item-value="value"
+                            variant="outlined"
+                            density="compact"
+                            hide-details
+                          ></v-select>
+                        </v-col>
+                        <v-col cols="12" md="3">
+                          <v-btn
+                            v-bind="activatorProps"
+                            color="teal-darken-1"
+                            text="一括設定を開く"
+                            variant="flat"
+                            block
+                          ></v-btn>
+                        </v-col>
+                      </v-row>
+                    </template>
 
-            <template v-slot:default="{ isActive }">
-              <v-card title="共通項目入力" full-width>
-                <v-card-text>
-                  <v-row>
-                    <h2>開始・終了時刻と備考を範囲分に対して反映します。</h2>
-                    <v-col cols="6">
-                      始業時間(一括)：<input type="time" v-model="startTime" />
-                    </v-col>
-                    <v-col cols="6">
-                      終了時間(一括)：<input type="time" v-model="endTime" />
-                    </v-col>
+                    <template v-slot:default="{ isActive }">
+                      <v-card title="共通項目入力" full-width>
+                        <v-card-text>
+                          <v-row>
+                            <h2>開始・終了時刻と備考を範囲分に対して反映します。</h2>
+                            <v-col cols="6">
+                              始業時間(一括)：<input type="time" v-model="startTime" />
+                            </v-col>
+                            <v-col cols="6">
+                              終了時間(一括)：<input type="time" v-model="endTime" />
+                            </v-col>
 
-                    <v-col cols="12">
-                      <v-text-field
-                        hint="変更すると勤怠明細の備考に反映されます。"
-                        label="備考(一括)："
-                        variant="outlined"
-                        v-model="descriptionText"
-                      ></v-text-field>
-                    </v-col>
-                  </v-row>
-                </v-card-text>
+                            <v-col cols="12">
+                              <v-text-field
+                                hint="変更すると勤怠明細の備考に反映されます。"
+                                label="備考(一括)："
+                                variant="outlined"
+                                v-model="descriptionText"
+                              ></v-text-field>
+                            </v-col>
+                          </v-row>
+                        </v-card-text>
 
-                <v-card-actions>
-                  <v-spacer></v-spacer>
+                        <v-card-actions>
+                          <v-spacer></v-spacer>
 
-                  <v-btn text="Close Dialog" @click="isActive.value = false"></v-btn>
-                </v-card-actions>
-              </v-card>
-            </template>
-          </v-dialog>
-        </v-col>
-      </v-row>
+                          <v-btn text="Close Dialog" @click="isActive.value = false"></v-btn>
+                        </v-card-actions>
+                      </v-card>
+                    </template>
+                  </v-dialog>
+                </v-col>
+              </v-row>
 
-      <v-divider class="my-3" />
-    </v-card>
-    <v-row style="height: 300px">
+              <v-divider class="my-3" />
+            </v-card>
+          </v-col>
+          <v-col cols="12">
+            <h2 class="ps-3 mb-2">コピーボタン</h2>
+            <div class="ps-3 mb-2">
+              <CopyButtons
+                :workInputList="workInputList"
+                :workList="workList"
+                :allList="allList"
+                :noteList="noteList"
+                :sltWorkRate="selectedWorkRateLabel"
+                :timeList="timeList"
+              />
+            </div>
+          </v-col>
+        </v-row>
+      </v-col>
       <v-col cols="6">
         <h2 class="ps-3 mb-2">勤怠明細</h2>
         <v-card
@@ -152,21 +171,10 @@ const {
           rounded="lg"
           variant="flat"
           color="white"
-          style="height: calc(100vh - 550px); overflow: auto"
+          style="height: calc(100vh - 300px); overflow: auto"
         >
           <TimeWorkList :updateDaysList="updateDaysList" :viewDaysList="viewDaysList" />
         </v-card>
-      </v-col>
-      <v-col cols="6">
-        <h2>コピーボタン</h2>
-        <CopyButtons
-          :workInputList="workInputList"
-          :workList="workList"
-          :allList="allList"
-          :noteList="noteList"
-          :sltWorkRate="selectedWorkRateLabel"
-          :timeList="timeList"
-        />
       </v-col>
     </v-row>
   </div>

@@ -1,6 +1,6 @@
 <template>
   <v-row class="copy-action-row">
-    <v-col cols="6">
+    <v-col cols="12" md="6">
       <template v-if="workInputList?.length">
         <CopyToolTipButton
           buttonName="1. 時間入力をコピー"
@@ -10,7 +10,7 @@
         />
       </template>
     </v-col>
-    <v-col cols="6">
+    <v-col cols="12" md="6">
       <template v-if="workList?.length">
         <template v-if="sltWorkRate">
           <CopyToolTipButton
@@ -22,7 +22,7 @@
         </template>
       </template>
     </v-col>
-    <v-col cols="6">
+    <v-col cols="12" md="6">
       <template v-if="noteList?.length">
         <CopyToolTipButton
           buttonName="3. 備考をコピー"
@@ -32,7 +32,7 @@
         />
       </template>
     </v-col>
-    <v-col cols="6">
+    <v-col cols="12" md="6">
       <template v-if="allList?.length && sltWorkRate">
         <CopyToolTipButton
           color="red-lighten-4"
@@ -42,7 +42,7 @@
         />
       </template>
     </v-col>
-    <v-col cols="6">
+    <v-col cols="12" md="6">
       <template v-if="timeList?.length && sltWorkRate">
         <CopyToolTipButton
           color="amber-lighten-4"
