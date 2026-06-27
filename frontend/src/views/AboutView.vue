@@ -1,19 +1,21 @@
 <script setup lang="ts">
 import Flex from '../components/Design/Flex.vue'
 import SessionKey from '../assets/Constants'
-import { ref, computed, readonly, watch, reactive } from 'vue'
+import { ref, computed, watch, reactive } from 'vue'
 import CopyToolTipButton from '../components/CopyToolTipButton.vue'
 import dayjs from 'dayjs'
+import {
+  DEFAULT_WORK_RATE,
+  WORK_RATE_SELECT_ITEMS,
+  getWorkRateInputIndex,
+  getWorkRateLabel
+} from '../assets/workRateOptions'
 const area = ref('')
 
 //時間割合のリスト
-const sltWorkRate = ref('')
-const workRateNameList = readonly([
-  '現場対応／リモート	',
-  '現場対応／出社',
-  '【承認済】ICT対応／出社',
-  'リモート'
-])
+const sltWorkRate = ref(DEFAULT_WORK_RATE)
+const selectedWorkRateLabel = computed(() => getWorkRateLabel(sltWorkRate.value))
+const workRateNameList = WORK_RATE_SELECT_ITEMS
 
 // 算出プロパティの参照
 
@@ -80,10 +82,14 @@ const viewTextList = computed(() => {
   })
 })
 
-const totalWorkTime = computed(() => {
-  return viewTextList.value.reduce((acc, item) => {
+const totalTime = computed(() => {
+  const work = viewTextList.value.reduce((acc, item) => {
     return acc + item.workTime()
   }, 0)
+  const sleep = viewTextList.value.reduce((acc, item) => {
+    return acc + item.sleepMinute() / 60
+  }, 0)
+  return { work, sleep }
 })
 
 // 監視対象は days であり count は監視対象外
@@ -93,17 +99,6 @@ watch(days, () => {
   })
 })
 
-/**
- * 大枠のasync関数を作成
- * @param codeList
- */
-function convertTemplate(codeList: string[]) {
-  const sleep =
-    'const Sleep=async()=>("none"!=$("#BusyWait").style.display&&(await new Promise(a=>setTimeout(a,10)),await Sleep()),!0);'
-
-  const code = `(async ($) => {${sleep} ${codeList.join('\r\n')}})($);`
-  return code
-}
 /**
  * 備考情報を入力するコマンドを作成
  * @param yyyymmdd
@@ -119,7 +114,7 @@ function createDescCommand(yyyymmdd: string, description: string) {
  * @param yyyymmdd
  */
 function createTimeRateCommand(yyyymmdd: string) {
-  const index = workRateNameList.findIndex((item) => item === sltWorkRate.value) || 0
+  const index = getWorkRateInputIndex(sltWorkRate.value)
   const code = `$("#dailyWorkCell${yyyymmdd}").click();$("#empInputTime${index}").value = $("#empWorkRealTime").innerHTML.replace("実労働時間：","");$("#empWorkOk").click();await Sleep();`
   return code
 }
@@ -246,7 +241,7 @@ const allList = computed(() => {
     <v-container>
       <v-row>
         <v-col>
-          {{ totalWorkTime }}
+          {{ totalTime }}
         </v-col>
       </v-row>
       <v-row>
@@ -265,9 +260,9 @@ const allList = computed(() => {
         <v-col>
           <Flex>
             <template v-if="workList?.length">
-              <template v-if="sltWorkRate">
+              <template v-if="selectedWorkRateLabel">
                 <CopyToolTipButton
-                  :buttonName="'２．' + sltWorkRate + 'でコピーする'"
+                  :buttonName="'２．' + selectedWorkRateLabel + 'でコピーする'"
                   :list="workList"
                   color="light-blue-lighten-4"
                   prepend-icon="mdi-chart-pie"
@@ -278,6 +273,8 @@ const allList = computed(() => {
                   label="時間割合"
                   v-model="sltWorkRate"
                   :items="workRateNameList"
+                  item-title="title"
+                  item-value="value"
                   variant="outlined"
                 ></v-select>
               </Flex>
@@ -313,55 +310,53 @@ const allList = computed(() => {
         <v-col cols="12">
           <v-card class="mx-auto" tile>
             <v-list dense subheader three-line class="overflow-y-auto" style="max-height: 800px">
-              <v-subheader>テキストエリアから取得した勤務情報</v-subheader>
+              <v-list-subheader>テキストエリアから取得した勤務情報</v-list-subheader>
               <v-list-item
                 v-for="(item, index) in viewTextList"
                 :key="item.date.format('YYYY-MM-DD') + index"
               >
-                <v-list-item-content>
-                  <v-btn
-                    @click="textList[index].inputFlg = !textList[index].inputFlg"
-                    :color="textList[index].inputFlg ? 'success' : 'primary'"
-                  >
-                    {{ textList[index].inputFlg ? '編集解除' : '編集' }}
-                  </v-btn>
-                  <v-list-item-title>
-                    {{ item.date.format('MM/DD(ddd)') }}
+                <v-btn
+                  @click="textList[index].inputFlg = !textList[index].inputFlg"
+                  :color="textList[index].inputFlg ? 'success' : 'primary'"
+                >
+                  {{ textList[index].inputFlg ? '編集解除' : '編集' }}
+                </v-btn>
+                <v-list-item-title>
+                  {{ item.date.format('MM/DD(ddd)') }}
 
-                    <template v-if="item.inputFlg">
-                      <input
-                        type="time"
-                        style="width: min-content"
-                        class="p-0 m-0"
-                        v-model="textList[index].start"
-                      />
-                      -
-                      <input
-                        type="time"
-                        style="width: min-content"
-                        class="p-0 m-0"
-                        v-model="textList[index].end"
-                      />
+                  <template v-if="item.inputFlg">
+                    <input
+                      type="time"
+                      step="900"
+                      style="width: min-content"
+                      class="p-0 m-0"
+                      v-model="textList[index].start"
+                    />
+                    -
+                    <input
+                      type="time"
+                      step="900"
+                      style="width: min-content"
+                      class="p-0 m-0"
+                      v-model="textList[index].end"
+                    />
 
-                      <input
-                        v-model="textList[index].description"
-                        type="text"
-                        style="width: auto; border: solid 1px"
-                      />
-                    </template>
-                    <template v-else>
-                      {{ item.start.format('HH:mm') }}
-                      -
-                      {{ item.end.format('HH:mm') }}
-                      {{ item.description }}
-                    </template>
-                  </v-list-item-title>
-                  <v-list-item-subtitle>勤務:{{ item.workTime() }}時間</v-list-item-subtitle>
-                  <v-list-item-subtitle
-                    >休憩:{{ item.sleepMinute() / 60 }}時間
-                  </v-list-item-subtitle>
-                  <v-divider></v-divider>
-                </v-list-item-content>
+                    <input
+                      v-model="textList[index].description"
+                      type="text"
+                      style="width: auto; border: solid 1px"
+                    />
+                  </template>
+                  <template v-else>
+                    {{ item.start.format('HH:mm') }}
+                    -
+                    {{ item.end.format('HH:mm') }}
+                    {{ item.description }}
+                  </template>
+                </v-list-item-title>
+                <v-list-item-subtitle>勤務:{{ item.workTime() }}時間</v-list-item-subtitle>
+                <v-list-item-subtitle>休憩:{{ item.sleepMinute() / 60 }}時間 </v-list-item-subtitle>
+                <v-divider></v-divider>
               </v-list-item>
             </v-list>
           </v-card>

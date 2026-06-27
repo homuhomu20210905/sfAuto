@@ -2,12 +2,12 @@ import dayjs from 'dayjs'
 import { computed, reactive, ref, watch } from 'vue'
 import type { OutputData, ViewData } from '../types/userAboutType'
 import SessionKey from '../assets/Constants'
-const workRateNameList = [
-  '現場対応／リモート	',
-  '現場対応／出社',
-  '【承認済】ICT対応／出社',
-  'リモート'
-]
+import {
+  DEFAULT_WORK_RATE,
+  WORK_RATE_SELECT_ITEMS,
+  getWorkRateInputIndex,
+  getWorkRateLabel
+} from '../assets/workRateOptions'
 // 算出プロパティの参照
 const createDayjs = (day: string, time: string) => {
   return dayjs(day + ' ' + time)
@@ -36,7 +36,7 @@ export function calc() {
    * @param yyyymmdd
    */
   function createTimeRateCommand(yyyymmdd: string, sltWorkRate: string) {
-    const index = workRateNameList.findIndex((item) => item === sltWorkRate) || 0
+    const index = getWorkRateInputIndex(sltWorkRate)
     const list = []
     list.push(`$("#dailyWorkCell${yyyymmdd}").click();`)
     list.push(
@@ -76,7 +76,7 @@ export function calc() {
     createDescCommand,
     createTimeInputCommand,
     createTimeRateCommand,
-    workRateNameList,
+    workRateNameList: WORK_RATE_SELECT_ITEMS,
     createDayjs
   }
 }
@@ -90,7 +90,8 @@ export const computeds = () => {
   const startTime = ref('09:30')
   const endTime = ref('18:30')
   //時間割合のリスト
-  const sltWorkRate = ref('')
+  const sltWorkRate = ref(DEFAULT_WORK_RATE)
+  const selectedWorkRateLabel = computed(() => getWorkRateLabel(sltWorkRate.value))
 
   /**
    * 数値の配列を受け取り、全ての要素の合計を返す関数です。
@@ -270,12 +271,15 @@ export const computeds = () => {
     return updateDaysList.filter((item) => item.visible)
   })
   // 勤務時間を算出する
-  const totalWorkTime = computed(() => {
-    return viewDaysList.value
-      .filter((item) => item.visible)
-      .reduce((acc, item) => {
-        return acc + item.workTime()
-      }, 0)
+  const totalTime = computed(() => {
+    const aliveList = viewDaysList.value.filter((item) => item.visible)
+    const work = aliveList.reduce((acc, item) => {
+      return acc + item.workTime()
+    }, 0)
+    const sleep = aliveList.reduce((acc, item) => {
+      return acc + item.sleepMinute() / 60
+    }, 0)
+    return { work, sleep }
   })
 
   const holiday_session_storage = 'holiday'
@@ -322,12 +326,13 @@ export const computeds = () => {
     updateDaysList,
     viewDaysList,
     outputDaysList,
-    totalWorkTime,
+    totalTime,
     workInputList,
     workList,
     noteList,
     allList,
     sltWorkRate,
+    selectedWorkRateLabel,
     startTime,
     endTime,
     timeList
