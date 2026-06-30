@@ -1,3 +1,4 @@
+import axios from 'axios'
 import dayjs from 'dayjs'
 import { computed, reactive, ref, watch } from 'vue'
 import type { OutputData, ViewData } from '../types/userAboutType'
@@ -282,15 +283,6 @@ export const computeds = () => {
     return { work, sleep }
   })
 
-  const holiday_session_storage = 'holiday'
-  const getHoliday = (): { [key: string]: string } | null => {
-    const holiday = sessionStorage.getItem(holiday_session_storage)
-    if (holiday) {
-      return JSON.parse(holiday)
-    }
-    return null
-  }
-
   // originalDaysListが変更になった場合、updateDaysListを洗替を行う
   const syncOriginalDaysToUpdate = () => {
     updateDaysList.length = 0
@@ -316,8 +308,16 @@ export const computeds = () => {
   syncOriginalDaysToUpdate()
   watch(originalDaysList, syncOriginalDaysToUpdate)
 
+  // ボタンによって日付ピッカーの値を変更する関数
+  const changeDatePick = (index: number) => {
+    const day1 = dayjs(datePick.value[0])
+    const day2 = dayjs(datePick.value[1])
+    datePick.value[0] = day1.startOf('month').add(index, 'month').format('YYYY-MM-DD')
+    datePick.value[1] = day2.endOf('month').add(index, 'month').format('YYYY-MM-DD')
+  }
+
   return {
-    holiday_session_storage,
+    changeDatePick,
     getHoliday,
     datePick,
     descriptionText,
@@ -337,4 +337,19 @@ export const computeds = () => {
     endTime,
     timeList
   }
+}
+
+export const holiday_session_storage = 'holiday'
+export const getHoliday = (): { [key: string]: string } | null => {
+  const holiday = sessionStorage.getItem(holiday_session_storage)
+  if (holiday) {
+    return JSON.parse(holiday)
+  }
+  return null
+}
+export const setHoliday = () => {
+  axios.get('https://holidays-jp.github.io/api/v1/date.json').then((response) => {
+    console.log(response.data)
+    sessionStorage.setItem(holiday_session_storage, JSON.stringify(response.data))
+  })
 }

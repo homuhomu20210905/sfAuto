@@ -33,7 +33,8 @@ const {
   selectedWorkRateLabel,
   startTime,
   endTime,
-  timeList
+  timeList,
+  changeDatePick
 } = computeds()
 </script>
 <template>
@@ -59,27 +60,46 @@ const {
         <v-row>
           <v-col cols="12">
             <v-card class="control-panel" rounded="lg" variant="flat" color="white">
-              <h2>期間入力</h2>
+              <h2>
+                期間入力
+                <v-btn
+                  @click="changeDatePick(-1)"
+                  icon="mdi-chevron-left"
+                  variant="plain"
+                  size="small"
+                ></v-btn>
+                <v-btn
+                  @click="changeDatePick(1)"
+                  icon="mdi-chevron-right"
+                  variant="plain"
+                  size="small"
+                ></v-btn>
+              </h2>
               <v-row>
-                <v-col cols="12" md="6">
-                  <v-text-field
-                    v-model="datePick[0]"
-                    type="date"
-                    label="期間１"
-                    variant="outlined"
-                    density="compact"
-                    hide-details
-                  />
-                </v-col>
-                <v-col cols="12" md="6">
-                  <v-text-field
-                    v-model="datePick[1]"
-                    type="date"
-                    label="期間２"
-                    variant="outlined"
-                    density="compact"
-                    hide-details
-                  />
+                <v-col cols="12"> </v-col>
+                <v-col cols="12">
+                  <v-row>
+                    <v-col cols="12" md="6">
+                      <v-text-field
+                        v-model="datePick[0]"
+                        type="date"
+                        label="期間１"
+                        variant="outlined"
+                        density="compact"
+                        hide-details
+                      />
+                    </v-col>
+                    <v-col cols="12" md="6">
+                      <v-text-field
+                        v-model="datePick[1]"
+                        type="date"
+                        label="期間２"
+                        variant="outlined"
+                        density="compact"
+                        hide-details
+                      />
+                    </v-col>
+                  </v-row>
                 </v-col>
               </v-row>
               <h2>勤怠種別・共通項目入力</h2>
@@ -116,7 +136,7 @@ const {
                       <v-card title="共通項目入力" full-width>
                         <v-card-text>
                           <v-row>
-                            <h2>開始・終了時刻と備考を範囲分に対して反映します。</h2>
+                            <h2>開始・終了時間と備考を一括で入力します。</h2>
                             <v-col cols="6">
                               始業時間(一括)：<input type="time" v-model="startTime" />
                             </v-col>

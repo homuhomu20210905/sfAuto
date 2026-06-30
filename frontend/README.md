@@ -110,7 +110,7 @@ flowchart TB
 
   UDL --> View[viewDaysList]
   UDL --> Out[outputDaysList]
-  View --> Total[totalWorkTime]
+  View --> Total[totalTime]
 
   Out --> WIL[workInputList]
   Out --> WL[workList]

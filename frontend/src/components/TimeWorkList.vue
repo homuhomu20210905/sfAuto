@@ -90,11 +90,10 @@
 
 <script setup lang="ts">
 import dayjs from 'dayjs'
-import { computeds } from '../service/useAboutWork'
+import { getHoliday } from '../service/useAboutWork'
 
 const props = defineProps(['updateDaysList', 'viewDaysList'])
 const { updateDaysList } = props
-const { getHoliday } = computeds()
 
 /**
  * 日付の背景色を取得する

@@ -3,7 +3,7 @@
 #app {
   width: 100%;
   padding: 0 2rem;
-  background-color: #ffffff; /* 💡 ここに好きな色を指定すると、paddingの部分もこの色になります */
+  background-color: #ffffff;
 }
 
 a,

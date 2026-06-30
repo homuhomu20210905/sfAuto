@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { RouterLink, RouterView, useRouter } from 'vue-router'
 import { onMounted, ref } from 'vue'
-import axios from 'axios'
-;(() => {
-  const holiday_session_storage = 'holiday'
-  axios.get('https://holidays-jp.github.io/api/v1/date.json').then((response) => {
-    console.log(response.data)
-    sessionStorage.setItem(holiday_session_storage, JSON.stringify(response.data))
-  })
-})()
+import { setHoliday } from './service/useAboutWork'
+setHoliday()
+// import axios from 'axios'
+// ;(() => {
+//   const holiday_session_storage = 'holiday'
+//   axios.get('https://holidays-jp.github.io/api/v1/date.json').then((response) => {
+//     console.log(response.data)
+//     sessionStorage.setItem(holiday_session_storage, JSON.stringify(response.data))
+//   })
+// })()
 onMounted(() => {
   console.log('mounted')
 
