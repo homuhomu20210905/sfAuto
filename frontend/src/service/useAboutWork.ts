@@ -1,13 +1,14 @@
+import axios from 'axios'
 import dayjs from 'dayjs'
-import { computed, reactive, ref } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import type { OutputData, ViewData } from '../types/userAboutType'
 import SessionKey from '../assets/Constants'
-const workRateNameList = [
-  '現場対応／リモート	',
-  '現場対応／出社',
-  '【承認済】ICT対応／出社',
-  'リモート'
-]
+import {
+  DEFAULT_WORK_RATE,
+  WORK_RATE_SELECT_ITEMS,
+  getWorkRateInputIndex,
+  getWorkRateLabel
+} from '../assets/workRateOptions'
 // 算出プロパティの参照
 const createDayjs = (day: string, time: string) => {
   return dayjs(day + ' ' + time)
@@ -25,7 +26,7 @@ export function calc() {
   function createDescCommand(yyyymmdd: string, description: string) {
     const list = []
     list.push(`$("#dailyNoteIcon${yyyymmdd}").click();`)
-    list.push(`$("#dialogNoteText2").value=$("#dialogNoteText2").value + "　${description}";`)
+    list.push(`$("#dialogNoteText2").value=$("#dialogNoteText2").value + "  ${description}";`)
     list.push(`$("#dialogNoteOk").click();`)
     list.push(`await Sleep();`)
     return list.join('\n')
@@ -36,7 +37,7 @@ export function calc() {
    * @param yyyymmdd
    */
   function createTimeRateCommand(yyyymmdd: string, sltWorkRate: string) {
-    const index = workRateNameList.findIndex((item) => item === sltWorkRate) || 0
+    const index = getWorkRateInputIndex(sltWorkRate)
     const list = []
     list.push(`$("#dailyWorkCell${yyyymmdd}").click();`)
     list.push(
@@ -76,21 +77,22 @@ export function calc() {
     createDescCommand,
     createTimeInputCommand,
     createTimeRateCommand,
-    workRateNameList,
+    workRateNameList: WORK_RATE_SELECT_ITEMS,
     createDayjs
   }
 }
 
 export const computeds = () => {
   const { createDescCommand, createTimeInputCommand, createTimeRateCommand, createDayjs } = calc()
-  const start = dayjs().format('YYYY-MM-DD')
+  const start = dayjs().startOf('month').format('YYYY-MM-DD')
   const end = dayjs().endOf('month').format('YYYY-MM-DD')
   const datePick = ref([start, end])
   const descriptionText = ref('')
   const startTime = ref('09:30')
   const endTime = ref('18:30')
   //時間割合のリスト
-  const sltWorkRate = ref('')
+  const sltWorkRate = ref(DEFAULT_WORK_RATE)
+  const selectedWorkRateLabel = computed(() => getWorkRateLabel(sltWorkRate.value))
 
   /**
    * 数値の配列を受け取り、全ての要素の合計を返す関数です。
@@ -147,7 +149,7 @@ export const computeds = () => {
         sleep,
         description: descriptionText.value,
         size: 5,
-        inputFlg: false,
+        inputFlg: true,
         visible: !isHoliday
       }
       calcList.push(obj)
@@ -164,7 +166,7 @@ export const computeds = () => {
   })
 
   // 元情報から値を変更するためのリアクティブオブジェクト
-  const updateDaysList = reactive(originalDaysList.value)
+  const updateDaysList = reactive<OutputData[]>([])
 
   // 画面表示用のリスト
   const viewDaysList = computed(() => {
@@ -270,25 +272,52 @@ export const computeds = () => {
     return updateDaysList.filter((item) => item.visible)
   })
   // 勤務時間を算出する
-  const totalWorkTime = computed(() => {
-    return viewDaysList.value
-      .filter((item) => item.visible)
-      .reduce((acc, item) => {
-        return acc + item.workTime()
-      }, 0)
+  const totalTime = computed(() => {
+    const aliveList = viewDaysList.value.filter((item) => item.visible)
+    const work = aliveList.reduce((acc, item) => {
+      return acc + item.workTime()
+    }, 0)
+    const sleep = aliveList.reduce((acc, item) => {
+      return acc + item.sleepMinute() / 60
+    }, 0)
+    return { work, sleep }
   })
 
-  const holiday_session_storage = 'holiday'
-  const getHoliday = (): { [key: string]: string } | null => {
-    const holiday = sessionStorage.getItem(holiday_session_storage)
-    if (holiday) {
-      return JSON.parse(holiday)
-    }
-    return null
+  // originalDaysListが変更になった場合、updateDaysListを洗替を行う
+  const syncOriginalDaysToUpdate = () => {
+    updateDaysList.length = 0
+    const holiday = getHoliday()
+    originalDaysList.value.forEach((item) => {
+      const date = dayjs(item.date)
+      const day = date.day()
+      const description = (holiday && holiday[date.format('YYYY-MM-DD')]) || ''
+      const isHoliday = day === 0 || day === 6 || description
+      updateDaysList.push({
+        date: item.date,
+        start: item.start,
+        end: item.end,
+        sleep: item.sleep,
+        description: item.description + description,
+        size: item.size,
+        inputFlg: item.inputFlg,
+        visible: !isHoliday
+      })
+    })
+  }
+
+  syncOriginalDaysToUpdate()
+  watch(originalDaysList, syncOriginalDaysToUpdate)
+
+  // ボタンによって日付ピッカーの値を変更する関数
+  const changeDatePick = (index: number) => {
+    const day1 = dayjs(datePick.value[0])
+    const day2 = dayjs(datePick.value[1])
+    datePick.value[0] = day1.startOf('month').add(index, 'month').format('YYYY-MM-DD')
+    datePick.value[1] = day2.endOf('month').add(index, 'month').format('YYYY-MM-DD')
   }
 
   return {
-    holiday_session_storage,
+    changeDatePick,
     getHoliday,
     datePick,
     descriptionText,
@@ -297,14 +326,30 @@ export const computeds = () => {
     updateDaysList,
     viewDaysList,
     outputDaysList,
-    totalWorkTime,
+    totalTime,
     workInputList,
     workList,
     noteList,
     allList,
     sltWorkRate,
+    selectedWorkRateLabel,
     startTime,
     endTime,
     timeList
   }
+}
+
+export const holiday_session_storage = 'holiday'
+export const getHoliday = (): { [key: string]: string } | null => {
+  const holiday = sessionStorage.getItem(holiday_session_storage)
+  if (holiday) {
+    return JSON.parse(holiday)
+  }
+  return null
+}
+export const setHoliday = () => {
+  axios.get('https://holidays-jp.github.io/api/v1/date.json').then((response) => {
+    console.log(response.data)
+    sessionStorage.setItem(holiday_session_storage, JSON.stringify(response.data))
+  })
 }

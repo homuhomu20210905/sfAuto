@@ -17,8 +17,7 @@ const sleep = (time: number) => new Promise((resolve) => setTimeout(resolve, tim
  * @param codeList
  */
 function convertTemplate() {
-  const sleep =
-    `const Sleep=async()=>("none"!=$("#BusyWait").style.display&&(await new Promise(a=>setTimeout(a,10)),await Sleep()),!0);`
+  const sleep = `const Sleep=async()=>("none"!=$("#BusyWait").style.display&&(await new Promise(a=>setTimeout(a,10)),await Sleep()),!0);`
 
   const code = `(async ($) => {${sleep} ${props.list.join('\r\n')}})($);`
   return code
@@ -47,11 +46,28 @@ async function clipboardRefCopy(list: String[]) {
 
 <template>
   <v-tooltip v-model="showCopied" location="top" :open-on-hover="false">
-    <template #activator="{ props, isActive }">
-      <v-btn @click="clipboardRefCopy(list)" v-bind="props" :color="color" :prepend-icon="prependIcon">
+    <template #activator="{ props }">
+      <v-btn
+        @click="clipboardRefCopy(list)"
+        v-bind="props"
+        :color="color"
+        :prepend-icon="prependIcon"
+        class="copy-action-btn"
+        variant="flat"
+        size="large"
+        elevation="2"
+        block
+      >
         {{ buttonName }}
       </v-btn>
     </template>
     <span>コピーしました</span>
   </v-tooltip>
 </template>
+
+<style scoped>
+.copy-action-btn {
+  justify-content: flex-start;
+  min-height: 25px;
+}
+</style>
