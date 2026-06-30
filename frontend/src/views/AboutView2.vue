@@ -6,14 +6,17 @@ import { calc, computeds } from '../service/useAboutWork'
 import TimeWorkList from '@/components/TimeWorkList.vue'
 import CopyButtons from '../components/CopyButtons.vue'
 
+let previousOverflow = ''
+
 onMounted(() => {
   // このページ（時間入力）に来たときはブラウザのスクロールを禁止
+  previousOverflow = document.documentElement.style.overflow
   document.documentElement.style.overflow = 'hidden'
 })
 
 onUnmounted(() => {
   // 別のページ（Homeなど）に移動するときはスクロールを元に戻す
-  document.documentElement.style.overflow = ''
+  document.documentElement.style.overflow = previousOverflow
 })
 
 const { workRateNameList } = calc()
