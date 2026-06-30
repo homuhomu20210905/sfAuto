@@ -55,6 +55,10 @@ async function main() {
   }
 
   const config = createClaspConfig(scriptId);
+  if (fs.existsSync(claspPath)) {
+    console.error(".clasp.json が既に存在します。上書きする場合は削除してから実行してください。");
+    process.exit(1);
+  }
   fs.writeFileSync(claspPath, `${JSON.stringify(config, null, 2)}\n`, "utf8");
 
   console.log(".clasp.json を作成しました。");
